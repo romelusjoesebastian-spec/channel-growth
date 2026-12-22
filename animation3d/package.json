@@ -1,0 +1,1 @@
+{"name":"tuvalu-3d","private":true,"description":"three.js hybrid 2D/3D short. npm install, then: node src/render.cjs && sh src/encode.sh","dependencies":{"three":"0.170.0"}}
