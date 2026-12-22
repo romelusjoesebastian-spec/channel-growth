@@ -3,9 +3,9 @@ import {CHUNKS} from './speech.js';import {clamp,pop,hash} from './util.js';
 const INK='#15131a',F=(c,s)=>c.font=`700 ${s}px Fredoka`;
 export function captions(c,t){const k=CHUNKS.find(k=>t>=k.a&&t<k.b);if(!k)return;const words=[];for(const w of k.w)words.push(w);
  let txt=words.map(w=>w.w);const s=txt.join(' ').replace('dot T V','dot TV').replace('is dot','is dot').replace(/\bT V\b/,'TV');const parts=s.split(' ');
- F(c,128);let size=128;let W=c.measureText(s).width;let lines=[s];if(W>940){ // two lines
+ F(c,128);let size=128;let W=c.measureText(s).width;let lines=[s];if(W>940&&W<1190){size=128*940/W;W=940}else if(W>940){ // two lines
   let best=1,bw=1e9;for(let i=1;i<parts.length;i++){const m=Math.max(c.measureText(parts.slice(0,i).join(' ')).width,c.measureText(parts.slice(i).join(' ')).width);if(m<bw){bw=m;best=i}}if(parts.length>1){lines=[parts.slice(0,best).join(' '),parts.slice(best).join(' ')];W=bw}if(W>960)size=128*960/W}
- const a=t-k.a,z=a<.2?.55+.45*pop(a,-.02,.17):1;c.save();c.translate(540,1330);c.rotate((hash(k.a*7)-.5)*.035);c.scale(z,z);F(c,size);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ const a=t-k.a,z=a<.2?.55+.45*pop(a,-.02,.17):1;c.save();c.translate(540,1455);c.rotate((hash(k.a*7)-.5)*.035);c.scale(z,z);F(c,size);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  lines.forEach((l,i)=>{const y=(i-(lines.length-1)/2)*size*1.02;c.lineWidth=30;c.strokeStyle='rgba(0,0,0,.45)';c.strokeText(l,0,y+10);c.lineWidth=26;c.strokeStyle='#0c0b10';c.strokeText(l,0,y);c.fillStyle='#fff';c.fillText(l,0,y)});c.restore()}
 const st=(c,w=9)=>{c.lineWidth=w;c.strokeStyle=INK;c.lineJoin=c.lineCap='round';c.stroke()};
 export const draw={

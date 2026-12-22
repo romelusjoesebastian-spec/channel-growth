@@ -31,7 +31,7 @@ export class Engine{
   this.mCmp=m(`uniform sampler2D tC,tB,tG;uniform float bloom;void main(){vec4 a=texture2D(tC,u),b=texture2D(tB,u);float k=max(smoothstep(1.2,3.6,abs(a.a)),b.a);gl_FragColor=vec4(mix(a.rgb,b.rgb,k)+texture2D(tG,u).rgb*bloom,1.);}`,{tC:this.col.texture,tB:this.dof.texture,tG:this.b1.texture,bloom:.5});
   this.mFin=m(DEP+`uniform sampler2D tC;uniform mat4 inv,prev;uniform vec2 px;uniform float vig,time,sat,con,mb,flash;uniform vec3 lift,gain;
    vec3 neutral(vec3 c){float s=.76,d=.15;float x=min(c.r,min(c.g,c.b));float o=x<.08?x-6.25*x*x:.04;c-=o*.6;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float k=1.-s;float n=1.-k*k/(p+k-s);c*=n/p;float g=1.-1./(d*(p-n)+1.);return mix(c,vec3(n),g);}
-   void main(){float z=lz(u);vec4 cp=vec4(u*2.-1.,texture2D(tD,u).r*2.-1.,1.);vec4 w=inv*cp;w/=w.w;vec4 q=prev*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;float l=length(v);if(q.w<0.)v=vec2(0.);v*=min(1.,.22/max(l,1e-5));
+   void main(){float z=lz(u);vec4 cp=vec4(u*2.-1.,texture2D(tD,u).r*2.-1.,1.);vec4 w=inv*cp;w/=w.w;vec4 q=prev*w;vec2 v=(u-(q.xy/q.w*.5+.5))*mb;float l=length(v);if(q.w<0.)v=vec2(0.);v*=min(1.,.02/max(l,1e-5));
    vec3 c;if(l<.0015)c=texture2D(tC,u).rgb;else{c=vec3(0.);float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))-.5;for(int i=0;i<18;i++)c+=texture2D(tC,clamp(u-v*((float(i)+.5+j)/18.-.5),.001,.999)).rgb;c/=18.;}
    c=c*gain+lift;c=neutral(max(c,0.));c=pow(max(c,0.),vec3(1./2.2));float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,sat);c=mix(c,c*c*(3.-2.*c),con);
    vec2 e=(u-.5)*vec2(.95,1.);c*=1.-vig*smoothstep(.3,.78,length(e));c+=flash;float n=fract(sin(dot(gl_FragCoord.xy+time*61.,vec2(12.98,78.23)))*43758.5)-.5;c+=n*.014;gl_FragColor=vec4(c,1.);}`,

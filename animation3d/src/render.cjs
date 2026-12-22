@@ -17,7 +17,8 @@ const srv=http.createServer((q,r)=>{let u=q.url.split('?')[0];const f=u.startsWi
   const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   const p=await b.newPage({viewport:{width:400,height:400}});p.on('console',m=>{const s=m.text();if(!/GPU stall|GL Driver/.test(s))console.log('[page]',s)});p.on('pageerror',e=>console.log('[err]',e.stack));
   await p.goto(`http://127.0.0.1:${port}/index.html?scale=${scale}&sub=${a.sub||0}`);await p.waitForFunction('window.ready',{timeout:120000});
-  if(a.check){const r={};for(const i of list){const b=await p.evaluate(t=>window.bounds(t),i/FPS);b.o.forEach((q,j)=>{if(!q)return;const e=[];if(q[0]!=9){if(q[0]<-.98)e.push('L');if(q[1]>.98)e.push('R');if(q[3]>.98)e.push('T')}for(const s of e)((r[b.i+'/'+j+s]??=[]).push(+b.lt.toFixed(2)))});}for(const k in r)console.log(k,r[k].join(' '));await b.close();return}
+  if(a.check){const r={};for(const i of list){const b=await p.evaluate(t=>window.bounds(t),i/FPS);for(const[n,q]of b.o){if(q[1]<-1||q[0]>1||q[3]<-1||q[2]>1)continue;const e=[];if(q[0]<-.99)e.push(['L',-1-q[0]]);if(q[1]>.99)e.push(['R',q[1]-1]);if(q[3]>.985)e.push(['T',q[3]-1]);if(n[0]!='*'&&q[2]<-.445)e.push(['cap',-.445-q[2]]);for(const[s,v]of e)(r[b.i+' '+n+' '+s]??=[]).push([b.lt,v])}}
+   for(const k in r){const g=[];for(const[t,v]of r[k]){const l=g.at(-1);if(l&&t-l[1]<.15){l[1]=t;l[2]=Math.max(l[2],v)}else g.push([t,t,v])}console.log(k,g.map(l=>l[0].toFixed(2)+'-'+l[1].toFixed(2)+'('+l[2].toFixed(2)+')').join(' '))}await b.close();return}
   while(chunks.length){for(const i of chunks.shift()){
    const d=await p.evaluate(t=>window.renderFrame(t),i/FPS);
    fs.writeFileSync(path.join(out,`f${String(i).padStart(4,'0')}.jpg`),Buffer.from(d.split(',')[1],'base64'));

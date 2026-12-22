@@ -19,10 +19,12 @@ window.renderFrame=t=>{const i=pick(t),d=SCENES[i],lt=t-d.start,S=get(i);const k
  for(const o of S.overlay?.(lt)||[]){if(!(o.s??1))continue;if(o.at){const v=o.at.clone().project(cam);o.x=(v.x*.5+.5)*W+(o.dx||0);o.y=(.5-v.y*.5)*H+(o.dy||0)}ctx.save();draw[o.k](ctx,o);ctx.restore()}
  captions(ctx,t);
  return out.toDataURL('image/jpeg',.96)};
-// framing check: screen extents of every visible character / bubble
-window.bounds=t=>{const i=pick(t),d=SCENES[i],lt=t-d.start,S=get(i);setCam(cam,S,lt);S.update(lt,cam,lt,t);S.scene.updateMatrixWorld(true);const o=[];
- for(const c of S.chars||[]){if(!c.mesh.visible){o.push(null);continue}let a=[9,-9,9,-9];const P=(n,dx,dy)=>{const p=c.out[n];const v=c.mesh.localToWorld(new THREE.Vector3((p[0]+dx-360)*.004,(835-p[1]-dy)*.004,0)).project(cam);a=[Math.min(a[0],v.x),Math.max(a[1],v.x),Math.min(a[2],v.y),Math.max(a[3],v.y)]};for(const h of ['L','R'])for(const q of [-24,24])P(h,q,q);P('head',-122,0);P('head',122,0);P('head',0,c.c.hat=='top'?-215:-150);o.push(a)}
- for(const g of S.bubbles?.()||[]){let a=[9,-9,9,-9];for(const x of [-.29,.29])for(const y of [-.33,.22]){const v=g.localToWorld(new THREE.Vector3(x,y,0)).project(cam);a=[Math.min(a[0],v.x),Math.max(a[1],v.x),Math.min(a[2],v.y),Math.max(a[3],v.y)]}o.push(a)}
+// framing check: true drawn extents (alpha bounds) of every character, plus bubbles and key props
+const sm=document.createElement('canvas');sm.width=90;sm.height=108;const sx=sm.getContext('2d',{willReadFrequently:true});
+window.bounds=t=>{const i=pick(t),d=SCENES[i],lt=t-d.start,S=get(i);setCam(cam,S,lt);S.update(lt,cam,lt,t);S.scene.updateMatrixWorld(true);const o=[];const nw=()=>[9,-9,9,-9],ex=(a,v)=>{v.project(cam);a[0]=Math.min(a[0],v.x);a[1]=Math.max(a[1],v.x);a[2]=Math.min(a[2],v.y);a[3]=Math.max(a[3],v.y)};
+ (S.chars||[]).forEach((c,n)=>{if(!c.mesh.visible)return;const cv=c.ctx.canvas;sx.clearRect(0,0,90,108);sx.drawImage(cv,0,0,90,108);const D=sx.getImageData(0,0,90,108).data;let x0=99,x1=-1,y0=199,y1=-1;for(let y=0;y<108;y++)for(let x=0;x<90;x++)if(D[(y*90+x)*4+3]>90){x0=Math.min(x0,x);x1=Math.max(x1,x+1);y0=Math.min(y0,y);y1=Math.max(y1,y+1)}const a=nw();for(const x of[x0,x1])for(const y of[y0,y1])ex(a,c.mesh.localToWorld(new THREE.Vector3((x/90*720-360)*.004,(835-y/108*860)*.004,0)));o.push(['char'+n,a])});
+ (S.bubbles?.()||[]).forEach((g,n)=>{const a=nw();for(const x of[-.29,.29])for(const y of[-.33,.22])ex(a,g.localToWorld(new THREE.Vector3(x,y,0)));o.push(['bubble'+n,a])});
+ for(const[n,g]of S.props||[]){if(!g.visible)continue;const b=new THREE.Box3().setFromObject(g),a=nw();for(const x of[b.min.x,b.max.x])for(const y of[b.min.y,b.max.y])for(const z of[b.min.z,b.max.z])ex(a,new THREE.Vector3(x,y,z));o.push(['*'+n,a])}
  return{i:i+1,lt,o}};
 window.ready=true;
 window.hit=(t,x,y)=>{const i=pick(t),d=SCENES[i],lt=t-d.start,S=get(i);setCam(cam,S,lt);S.update(lt,cam,lt,t);S.scene.updateMatrixWorld(true);cam.updateMatrixWorld(true);const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),cam);return r.intersectObjects(S.scene.children,true).filter(h=>h.object.visible).slice(0,6).map(h=>h.object.type+' '+h.object.geometry.type+' '+(h.object.material.color?.getHexString())+' '+h.point.toArray().map(v=>v.toFixed(2)).join(',')+' ro'+h.object.renderOrder)};

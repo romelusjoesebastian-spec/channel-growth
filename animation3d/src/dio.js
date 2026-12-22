@@ -27,10 +27,11 @@ const puffTex=(tone)=>memo('puff'+tone,()=>[0,1,2].map(k=>{const[c,g]=C(192);g.t
 export function dust(s,list){ // [{t,p:[x,y,z],n,s,up,tone}]
  const G=new THREE.PlaneGeometry(1,1);const bs=list.map((b,k)=>({...b,m:[...Array(b.n||8)].map((_,i)=>{const o=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:puffTex(b.tone||'d')[0],transparent:true,depthWrite:false,fog:false}));o.renderOrder=7;o.visible=false;s.add(o);return o})}));
  return(t,cam)=>{for(const b of bs){const n=b.m.length,D=.5,a=t-b.t;b.m.forEach((o,i)=>{const u=a/(D*(.8+hash(i,b.t)*.35));o.visible=u>=0&&u<1;if(!o.visible)return;const e=1-Math.pow(1-u,3),an=i/n*6.283+hash(b.t,i),R=(b.s||1)*(.35+.55*hash(i,3,b.t));const up=b.up||.25;o.position.set(b.p[0]+Math.cos(an)*R*e*1.25,b.p[1]+.08+e*up*(.4+hash(i,8))*(b.s||1),b.p[2]+Math.sin(an)*R*e*.5+.12);o.scale.setScalar((b.s||1)*.52*(.5+.5*hash(i,5))*Math.sin(Math.PI*Math.min(1,u*.8+.25))*1.15);o.material.map=puffTex(b.tone||'d')[Math.min(2,u*3|0)];o.quaternion.copy(cam.quaternion);o.rotateZ(hash(i)*6+a*2)})}}}
-// ------- long-lens diorama camera. key: [t,[target],frameHeight,yaw,pitch,ease,focusTowardCamera]; ease 'c' = hard cut at t
+// ------- long-lens diorama camera. key: [t,[target],frameHeight,yaw,pitch,ease,focusTowardCamera,liftFraction]; ease 'c' = hard cut at t
 export const FOV=24;const TF=2*Math.tan(FOV*Math.PI/360);
-export function dioCam(keys,shakes=[]){const f=t=>{let a=keys[0],b=a,k=0;for(let i=1;i<keys.length&&t>=a[0];i++){b=keys[i];if(t<b[0]){if(b[5]=='c')b=a;else{const x=(t-a[0])/(b[0]-a[0]);k=b[5]=='l'?x:b[5]=='o'?1-Math.pow(1-x,4):io(x)}break}a=b}
+const SH=.055;export function dioCam(keys,shakes=[]){const f=t=>{let a=keys[0],b=a,k=0;for(let i=1;i<keys.length&&t>=a[0];i++){b=keys[i];if(t<b[0]){if(b[5]=='c')b=a;else{const x=(t-a[0])/(b[0]-a[0]);k=b[5]=='l'?x:b[5]=='o'?1-Math.pow(1-x,4):io(x)}break}a=b}
  const L=(p,q)=>lerp(p,q,k),T=a[1].map((v,i)=>L(v,b[1][i])),H=Math.exp(L(Math.log(a[2]),Math.log(b[2]))),y=L(a[3],b[3])*Math.PI/180,p=L(a[4],b[4])*Math.PI/180,D=H/TF;
+ T[1]-=H*L(a[7]??SH,b[7]??SH);
  for(const [s,A] of shakes){const u=t-s;if(u>=0&&u<.4){const f=A*H*.02*Math.exp(-u*9);T[1]+=Math.sin(u*75)*f;T[0]+=Math.sin(u*58+1)*f*.6}}
  return{fov:FOV,t:T,p:[T[0]+Math.sin(y)*Math.cos(p)*D,T[1]+Math.sin(p)*D,T[2]+Math.cos(y)*Math.cos(p)*D],focus:D-L(a[6]||0,b[6]||0)}};f.cuts=keys.filter(k=>k[5]=='c').map(k=>k[0]);return f}
 export const f15=f=>Math.floor(f*15+1e-3)/15; // cut-out animation is held on twos
