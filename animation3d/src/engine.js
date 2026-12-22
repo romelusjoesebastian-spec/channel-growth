@@ -19,9 +19,9 @@ export class Engine{
    float R=rad/(-c.z)/pr.y*.5;R=min(R,.12);float j=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.0671,.00583))))*6.283;float o=0.;
    for(int i=0;i<14;i++){float k=(float(i)+.5)/14.;float t=float(i)*2.4+j;vec2 d=vec2(cos(t)*px.x/px.y,sin(t))*R*k;vec3 v=P(u+d)-c;float l=length(v);o+=max(0.,dot(v/l,n)-.08)*smoothstep(rad*2.,rad*.4,l);}
    gl_FragColor=vec4(clamp(1.-o/14.*2.6,0.,1.));}`,{tD:this.main.depthTexture,near:.1,far:100,pr:new THREE.Vector2(),px,rad:.35});
-  this.mCol=m(DEP+`uniform sampler2D tC,tA;uniform vec2 px;uniform float focus,ap,maxC;uniform vec3 aoc;
+  this.mCol=m(DEP+`uniform sampler2D tC,tA;uniform vec2 px;uniform float focus,ap,maxC,tilt,ty;uniform vec3 aoc;
    void main(){vec3 c=texture2D(tC,u).rgb;float z=lz(u),A=0.,w=0.;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 p=u+(vec2(i,j)+.5)*px*2.;float k=exp(-abs(lz(p)-z)*12./z)+.001;A+=texture2D(tA,p).r*k;w+=k;}A/=w;
-   c=mix(c*aoc,c,A);float co=clamp((z-focus)/z*ap,-1.,1.)*maxC;gl_FragColor=vec4(min(c,vec3(12.)),co);}`,{tC:this.main.texture,tA:this.ao.texture,tD:this.main.depthTexture,near:.1,far:100,px,focus:5,ap:1,maxC:1,aoc:new THREE.Color(.22,.13,.16)});
+   c=mix(c*aoc,c,A);float co=clamp((z-focus)/z*ap,-1.,1.)*maxC;co+=sign(co+1e-4)*tilt*maxC*smoothstep(.2,.55,abs(u.y-ty));co=clamp(co,-maxC,maxC);gl_FragColor=vec4(min(c,vec3(12.)),co);}`,{tC:this.main.texture,tA:this.ao.texture,tD:this.main.depthTexture,near:.1,far:100,px,focus:5,ap:1,maxC:1,tilt:0,ty:.55,aoc:new THREE.Color(.22,.13,.16)});
   this.mDof=m(`uniform sampler2D tC;uniform vec2 px;uniform float maxC;
    void main(){vec4 c0=texture2D(tC,u);float cc=abs(c0.a);vec3 col=c0.rgb;float tot=1.,fg=0.;float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00583))))*6.283*.35;
    for(int i=1;i<44;i++){float r=sqrt(float(i)/44.)*maxC;float a=float(i)*2.39996+j;vec4 s=texture2D(tC,u+vec2(cos(a),sin(a))*r*px);float sc=abs(s.a);if(s.a>c0.a)sc=min(sc,cc*1.6);float m=smoothstep(r-1.5,r+1.5,sc);col+=mix(col/tot,s.rgb,m);tot+=1.;if(s.a<c0.a-1.)fg+=m;}
@@ -43,7 +43,7 @@ export class Engine{
  render(scene,cam,prevVP,o){const f=(m,k)=>{for(const n in k)m.uniforms[n].value=k[n]};const nf={near:cam.near,far:cam.far};
   this.r.setRenderTarget(this.main);this.r.clear();this.r.render(scene,cam);
   const t=Math.tan(cam.fov*Math.PI/360);this.mAO.uniforms.pr.value.set(t*cam.aspect,t);f(this.mAO,{...nf,rad:o.aoR||.35});this.pass(this.mAO,this.ao);
-  const mc=(o.maxC||17)*this.h/1920;f(this.mCol,{...nf,focus:o.focus,ap:o.ap||1.6,maxC:mc});if(o.aoc)this.mCol.uniforms.aoc.value.set(o.aoc);this.pass(this.mCol,this.col);
+  const mc=(o.maxC||17)*this.h/1920;f(this.mCol,{...nf,focus:o.focus,ap:o.ap||1.6,maxC:mc,tilt:o.tilt??.3,ty:o.ty||.56});if(o.aoc)this.mCol.uniforms.aoc.value.set(o.aoc);this.pass(this.mCol,this.col);
   f(this.mDof,{maxC:mc});this.pass(this.mDof,this.dof);
   this.pass(this.mBr,this.b1);for(const s of [1,2.2]){this.mBl.uniforms.tC.value=this.b1.texture;this.mBl.uniforms.d.value.set(s*4/this.w,0);this.pass(this.mBl,this.b2);this.mBl.uniforms.tC.value=this.b2.texture;this.mBl.uniforms.d.value.set(0,s*4/this.h);this.pass(this.mBl,this.b1)}
   f(this.mCmp,{bloom:o.bloom??.5});this.pass(this.mCmp,this.cmp);

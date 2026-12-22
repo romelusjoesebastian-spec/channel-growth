@@ -37,7 +37,7 @@ export function study(r,land){const s=new THREE.Scene();s.background=new THREE.C
  // frames, plant, lamp, globe
  const fr=(x,y,w,h,c1,c2)=>{const[c,g]=C(128);g.fillStyle=c1;g.fillRect(0,0,128,128);g.fillStyle='#ffe9b0';g.beginPath();g.arc(84,40,16,0,7);g.fill();g.fillStyle=c2;g.beginPath();g.moveTo(0,128);g.lineTo(0,84);g.lineTo(40,56);g.lineTo(78,92);g.lineTo(104,74);g.lineTo(128,98);g.lineTo(128,128);g.fill();s.add(at(box(w,h,.06,wd2),x,y,-3.34));const p=new THREE.Mesh(new THREE.PlaneGeometry(w*.78,h*.78),new THREE.MeshStandardMaterial({map:tex(c),roughness:.6}));s.add(at(p,x,y,-3.3))};fr(-.02,2.75,.62,.8,'#f0a070','#5b7f8f');fr(-.02,1.8,.62,.5,'#8cc0c8','#d28c4a');
  const lamp=(x,z,h=1.9)=>{const g=new THREE.Group();const br=mat('#c79a4a',.3,{metalness:.85});g.add(at(cyl(.2,.23,.05,br),0,.03,0),at(cyl(.022,.022,h,br),0,h/2,0));const sh=new THREE.Mesh(new THREE.CylinderGeometry(.2,.36,.42,28,1,true),new THREE.MeshStandardMaterial({color:'#ffe2ac',emissive:'#ff9e45',emissiveIntensity:1.0,side:THREE.DoubleSide,roughness:.9}));g.add(at(sh,0,h+.1,0));g.add(at(glow('#ffb060',2.3,.5),0,h+.1,.1));const l=new THREE.PointLight('#ff9d4a',7,7,1.7);l.position.set(0,h+.1,.15);g.add(l);at(g,x,0,z);s.add(g);return g};
- lamp(-.72,-2.75,1.75);
+ const lampO=lamp(-.72,-2.75,1.75);
  const pot=new THREE.Group();pot.add(at(cyl(.24,.17,.36,mat('#c9683c',.7)),0,.18,0));for(let i=0;i<13;i++){const g=new THREE.SphereGeometry(.2,10,6);g.scale(.42,.05,1);g.translate(0,0,.2);const l=new THREE.Mesh(g,mat(i%2?'#4d8f4a':'#3a7340',.55));l.castShadow=true;l.position.set(0,.42+i*.05,0);l.rotation.set(-.5-(i%4)*.22,i*2.4,0,'YXZ');l.scale.setScalar(1.6);pot.add(l)}at(pot,.42,0,-2.8);s.add(pot);
  const gl=new THREE.Group();gl.add(at(ball(.2,mat('#3f8fae',.35)),0,.34,0),at(cyl(.12,.16,.05,wd2),0,.03,0),at(cyl(.02,.02,.2,mat('#c79a4a',.3,{metalness:.8})),0,.1,0));const ring=new THREE.Mesh(new THREE.TorusGeometry(.235,.014,8,40),mat('#d6a955',.3,{metalness:.85}));ring.rotation.z=.4;ring.position.y=.34;gl.add(ring);
  // string lights along top
@@ -55,4 +55,4 @@ export function study(r,land){const s=new THREE.Scene();s.background=new THREE.C
  const pt=cyl(.02,.03,1,woodMat('ptr','#c98f4a',{planks:1,rough:.4}),12);pt.geometry.translate(0,-.5,0);const tip=ball(.045,mat('#e0352b',.3),16);s.add(pt,tip);
  const pin=new THREE.Vector3(0,TY+.26,.2);
  s.userData.setPointer=(from,to)=>{const d=new THREE.Vector3().subVectors(to,from),L=d.length();pt.position.copy(from);pt.scale.set(1,L,1);pt.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),d.normalize());tip.position.copy(to)};
- s.userData.parts={tb,pt,tip,is,pl,pl2,ring:ringG,pin,globe:gl,bs,win,key};at(gl,1.45,TY,-.99);gl.visible=false;s.add(gl);return s}
+ s.userData.parts={tb,pt,tip,is,pl,pl2,ring:ringG,pin,globe:gl,bs,win,key,pot,lamp:lampO,mt,wd,wd2,wp:wp.material};at(gl,1.45,TY,-.99);gl.visible=false;s.add(gl);return s}
