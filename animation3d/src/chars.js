@@ -23,10 +23,8 @@ function hand(ctx,x,y,ang,kind,s=1){ctx.save();ctx.translate(x,y);ctx.rotate(ang
  if(kind!='cam')f.forEach(q=>fin(...q));
  shape(ctx,oval(4,0,21,20,10),'#fff',8,{w:.8});if(kind!='cam')f.forEach(q=>fil(...q));
  if(kind=='cam'){ // finger pointing straight at the lens
-  [[33,-1],[37,13],[32,27]].forEach(q=>shape(ctx,oval(...q,11,9.5,8),'#fff',4,{w:.4}));shape(ctx,oval(14,14,25,24,12),'#fff',4.2,{w:.5});shape(ctx,oval(18,37,13,8,9),'#fff',4,{w:.4});
-  [[4,-2],[8,10],[4,20]].forEach(([a,b])=>line(ctx,[[a+18,b],[a+27,b+2],[a+31,b+7]],3.5));
-  ctx.beginPath();ctx.moveTo(-29,-2);ctx.lineTo(2,30);ctx.lineTo(28,0);ctx.lineTo(4,-27);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();line(ctx,[[-28,0],[-4,26]],4.2);line(ctx,[[4,-28],[28,-3]],4.2);
-  shape(ctx,oval(-13,-14,21,22,12),'#fff',4.2,{w:.5});line(ctx,[[-22,-20],[-13,-26],[-4,-20]],3);}
+  const w=8.5/s,O=(x,y,a,b,l=w)=>shape(ctx,oval(x,y,a,b,12),'#fff',l,{w:.35});
+  O(9,5,30,25);O(33,6,8.5,13);O(21,3,9.5,15.5);O(7,2,10,16.5);O(12,21,20,8.5);O(-14,-6,17.5,18.5,w*1.12);line(ctx,[[-21,-12],[-14,-16.5],[-7,-12]],w*.55,INK,.3)}
  ctx.restore()}
 function arm(ctx,c,sx,sy,d,kind,side,q){ // d: [dx,dy] shoulder->hand, noodle arm with elbow
  const hx=sx+d[0],hy=sy+d[1],L=Math.hypot(...d)||1,A=78,h=Math.sqrt(Math.max(0,A*A-L*L/4)),b=(q.bend??1)*side;

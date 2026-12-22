@@ -8,7 +8,7 @@ export class Engine{
   const o={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
   const rt=(d)=>new THREE.WebGLRenderTarget(w/d,h/d,o);
   this.main=new THREE.WebGLRenderTarget(w,h,{...o,depthBuffer:true,samples:4,depthTexture:new THREE.DepthTexture(w,h,THREE.UnsignedIntType)});
-  this.ao=rt(2);this.col=rt(1);this.dof=rt(2);this.b1=rt(4);this.b2=rt(4);this.cmp=rt(1);
+  this.ao=rt(2);this.col=rt(1);this.dof=rt(2);this.b1=rt(4);this.b2=rt(4);this.cmp=rt(1);this.fin=rt(1);this.acc=rt(1);
   this.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));this.qs=new THREE.Scene();this.qs.add(this.q);this.q.frustumCulled=false;this.qc=new THREE.Camera();
   const m=(f,u)=>{const U={};for(const k in u)U[k]={value:u[k]};return new THREE.ShaderMaterial({vertexShader:V,fragmentShader:'varying vec2 u;'+f,uniforms:U,depthTest:false,depthWrite:false})};
   const px=new THREE.Vector2(1/w,1/h);
@@ -36,6 +36,8 @@ export class Engine{
    c=c*gain+lift;c=neutral(max(c,0.));c=pow(max(c,0.),vec3(1./2.2));float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,sat);c=mix(c,c*c*(3.-2.*c),con);
    vec2 e=(u-.5)*vec2(.95,1.);c*=1.-vig*smoothstep(.3,.78,length(e));c+=flash;float n=fract(sin(dot(gl_FragCoord.xy+time*61.,vec2(12.98,78.23)))*43758.5)-.5;c+=n*.014;gl_FragColor=vec4(c,1.);}`,
    {tC:this.cmp.texture,tD:this.main.depthTexture,near:.1,far:100,inv:new THREE.Matrix4(),prev:new THREE.Matrix4(),px,vig:.35,time:0,sat:1.08,con:.25,mb:1,flash:0,lift:new THREE.Color(0,0,0),gain:new THREE.Color(1,1,1)});
+  this.mAdd=m(`uniform sampler2D tC;uniform float k;void main(){gl_FragColor=vec4(texture2D(tC,u).rgb*k,1.);}`,{tC:this.fin.texture,k:1});this.mAdd.transparent=true;this.mAdd.premultipliedAlpha=true;
+  this.mOut=m(`uniform sampler2D tC;void main(){gl_FragColor=vec4(texture2D(tC,u).rgb,1.);}`,{tC:this.acc.texture});
  }
  pass(m,t){this.q.material=m;this.r.setRenderTarget(t);this.r.render(this.qs,this.qc)}
  render(scene,cam,prevVP,o){const f=(m,k)=>{for(const n in k)m.uniforms[n].value=k[n]};const nf={near:cam.near,far:cam.far};
@@ -46,5 +48,5 @@ export class Engine{
   this.pass(this.mBr,this.b1);for(const s of [1,2.2]){this.mBl.uniforms.tC.value=this.b1.texture;this.mBl.uniforms.d.value.set(s*4/this.w,0);this.pass(this.mBl,this.b2);this.mBl.uniforms.tC.value=this.b2.texture;this.mBl.uniforms.d.value.set(0,s*4/this.h);this.pass(this.mBl,this.b1)}
   f(this.mCmp,{bloom:o.bloom??.5});this.pass(this.mCmp,this.cmp);
   const vp=new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);this.mFin.uniforms.inv.value.copy(vp).invert();this.mFin.uniforms.prev.value.copy(prevVP);
-  f(this.mFin,{...nf,time:o.time||0,vig:o.vig??.28,sat:o.sat??.94,con:o.con??.1,flash:o.flash||0});this.mFin.uniforms.gain.value.set(...(o.gain||[1,1,1]));this.pass(this.mFin,null)}
+  f(this.mFin,{...nf,time:o.time||0,vig:o.vig??.28,sat:o.sat??.94,con:o.con??.1,flash:o.flash||0});this.mFin.uniforms.gain.value.set(...(o.gain||[1,1,1]));this.pass(this.mFin,this.fin);const n=o.n||1,i=o.i||0;this.mAdd.uniforms.k.value=1/n;this.mAdd.blending=i?THREE.AdditiveBlending:THREE.NoBlending;this.r.autoClear=i==0;this.pass(this.mAdd,this.acc);this.r.autoClear=true;if(i==n-1)this.pass(this.mOut,null)}
 }
