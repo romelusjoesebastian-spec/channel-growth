@@ -22,7 +22,10 @@ function hand(ctx,x,y,ang,kind,s=1){ctx.save();ctx.translate(x,y);ctx.rotate(ang
  f.forEach(([a,l,w])=>line(ctx,[[0,0],[Math.cos(a)*l,Math.sin(a)*l]],w,INK,.5));
  shape(ctx,oval(3,0,14,13.5,10),INK,3,{w:.8});
  if(kind=='cam'){ // open hand tapping the lens: spread stick fingers on a round palm
-  for(const[w,k]of[[13,'#c9c7ea'],[8,INK]]){for(const[a,l]of[[-2.75,33],[-2.05,42],[-1.5,45],[-.95,42],[-.2,33]])line(ctx,[[0,0],[Math.cos(a)*l,Math.sin(a)*l]],w,k,0);shape(ctx,oval(0,2,w>9?21.5:19,w>9?20.5:18,12),k,0,{w:0})}}
+  const F=[[-13,-8,-21,-37],[-4,-12,-7,-47],[6,-12,8,-46],[14,-7,21,-36],[-13,8,-33,-8]],palm=oval(0,3,19,18,12);
+  for(const[w,k]of[[14.5,INK],[8,'#5d587f']]){for(const f of F)line(ctx,[[f[0],f[1]],[f[2],f[3]]],w,k,0);if(k==INK)shape(ctx,palm,INK,7,{w:0});else shape(ctx,palm,k,0,{w:0})}
+  for(const f of F)line(ctx,[[lerp(f[0],f[2],.8)-1,lerp(f[1],f[3],.8)],[f[2]-1,f[3]]],3.6,'#a9a5cf',0);
+  line(ctx,[[-9,5],[-2,0],[8,1]],2.4,INK,.2);line(ctx,[[-7,12],[1,8],[10,9]],2.4,INK,.2)}
  ctx.restore()}
 function arm(ctx,c,sx,sy,d,kind,side,q){ // d: [dx,dy] shoulder->hand; short sleeve in the outfit colour, then a thin stick arm
  const hx=sx+d[0],hy=sy+d[1],L=Math.hypot(...d)||1,A=80,h=Math.sqrt(Math.max(0,A*A-L*L/4)),b=(q.bend??1)*side;
@@ -99,8 +102,8 @@ function face(ctx,c,p,fx,fy){
  [-1,1].forEach((s,i)=>{const w=1-clamp(s*p.turn,0,1)*.38,ex=fx+s*(c.gap||38)*(1-Math.abs(p.turn)*.17),ey=fy-2,big=clamp(p.eye,.9,1.4),A=(p.browA+(i?p.browR||0:0))*s;let by;
   if(p.happy>.5){line(ctx,[[ex-18*w,ey+9],[ex-9*w,ey-12],[ex+9*w,ey-12],[ex+18*w,ey+9]],8,INK,.6);by=ey-32}
   else if(p.squint){line(ctx,s<0?[[ex-16*w,ey-12],[ex+14*w,ey],[ex+14*w,ey],[ex-16*w,ey+12]]:[[ex+16*w,ey-12],[ex-14*w,ey],[ex-14*w,ey],[ex+16*w,ey+12]],7.5,INK,.6);by=ey-28}
-  else if(bl>.7){line(ctx,[[ex-17*w,ey+4],[ex,ey+10],[ex+17*w,ey+4]],7.5,INK,.5);by=ey-26-p.brow*7}
-  else if(ring){const rx=21*big*w,ry=26*big;shape(ctx,oval(ex,ey,rx,ry,14),'#fff',6,{w:.9});ctx.save();ctx.beginPath();ctx.ellipse(ex,ey,rx,ry,0,0,7);ctx.clip();ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(ex+p.look[0]*9*w,ey+p.look[1]*12,8.5*w,10,0,0,7);ctx.fill();if(bl>.15){ctx.fillStyle='#d9d9ee';ctx.fillRect(ex-40,ey-ry-4,80,ry*2*bl+4)}ctx.restore();by=ey-ry-13-p.brow*7}
+  else if(bl>(ring?.4:.7)){line(ctx,[[ex-17*w,ey+4],[ex,ey+10],[ex+17*w,ey+4]],7.5,INK,.5);by=ey-26-p.brow*7}
+  else if(ring){const rx=21*big*w,ry=26*big;shape(ctx,oval(ex,ey,rx,ry,14),'#fff',6,{w:.9});ctx.save();ctx.beginPath();ctx.ellipse(ex,ey,rx,ry,0,0,7);ctx.clip();ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(ex+p.look[0]*9*w,ey+p.look[1]*12,8.5*w,10,0,0,7);ctx.fill();if(bl>.15){const Y=ey-ry+ry*1.5*bl;ctx.fillStyle='#e4e3f3';ctx.fillRect(ex-40,ey-ry-4,80,Y-ey+ry+4);line(ctx,[[ex-30,Y],[ex+30,Y]],5,INK,.3)}ctx.restore();by=ey-ry-13-p.brow*7}
   else{const rx=11*w,ry=19*big*(1-bl*.75);ctx.fillStyle=INK;ctx.beginPath();ctx.ellipse(ex+p.look[0]*9*w,ey+p.look[1]*8,rx,ry,0,0,7);ctx.fill();by=ey-25-p.brow*10}
   if(c.hat||c.crown)by=Math.max(by,-47);
   line(ctx,[[ex-23*w,by+3+A*11],[ex-8*w,by-5+A*4],[ex+8*w,by-5-A*4],[ex+23*w,by+3-A*11]],bw,INK,.7);
@@ -142,9 +145,11 @@ export class Char{
   this.blob=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,color:'#201018',opacity:shadow,polygonOffset:true,polygonOffsetFactor:-2}));this.blob.rotation.x=-Math.PI/2;this.blob.renderOrder=2;this.sh=shadow;
   scene.add(this.mesh,this.blob);this.out={}}
  // pos: feet world position, ground: y for contact shadow
- update(t,pose,cam,pos,{ground=pos[1],yaw=null,pitch=.35,blob=1}={}){
+ update(t,pose,cam,pos,{ground=pos[1],yaw=null,pitch=.35,blob=1,spin=0}={}){
   this.out=drawChar(this.ctx,this.c,pose,t,this.q);this.tex.needsUpdate=true;const m=this.mesh;m.position.set(...pos);
-  const dx=cam.position.x-pos[0],dz=cam.position.z-pos[2],dy=cam.position.y-pos[1]-1.2;m.rotation.order='YXZ';m.rotation.y=yaw??Math.atan2(dx,dz);m.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz))*pitch;m.updateMatrixWorld();
+  const dx=cam.position.x-pos[0],dz=cam.position.z-pos[2],dy=cam.position.y-pos[1]-1.2;m.rotation.order='YXZ';m.rotation.y=yaw??Math.atan2(dx,dz);m.rotation.x=-Math.atan2(dy,Math.hypot(dx,dz))*pitch;m.rotation.z=spin;
+  if(spin){const h=1.2*this.k;m.position.x+=Math.sin(spin)*h;m.position.y+=h*(1-Math.cos(spin))} // tumble about the body centre, outside the canvas so nothing clips
+  m.updateMatrixWorld();
   const h=(pose.y||0)*U*this.k+pos[1]-ground,s=this.k*blob*(1+h*.25);this.blob.position.set(pos[0]+(pose.x||0)*U,ground+.012,pos[2]+.02);this.blob.scale.set(.95*s,.5*s,1);this.blob.material.opacity=this.sh/(1+h*2.2);this.blob.visible=blob>0}
  world(n,z=0){const p=this.out[n];return this.mesh.localToWorld(new THREE.Vector3((p[0]-CW/2)*U,(FOOT-p[1])*U,z))}
 }

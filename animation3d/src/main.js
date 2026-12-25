@@ -17,7 +17,7 @@ window.renderFrame=t=>{const i=pick(t),d=SCENES[i],lt=t-d.start,S=get(i);const[s
  // no motion blur across a hard cut
  setCam(pc,S,Math.max(s0,lt-1/30*.55));
  const N=+(Q.get('sub')||0)||d.sub||1,vp=new THREE.Matrix4().multiplyMatrices(pc.projectionMatrix,pc.matrixWorldInverse);
- for(let q=0;q<N;q++){const lq=Math.min(s1,Math.max(s0,lt+(N>1?((q+.5)/N-.5)*.42/30:0)));S.update(lq,cam,lt,t);E.render(S.scene,cam,vp,{focus:k.focus,time:t,...S.look,i:q,n:N})}
+ for(let q=0;q<N;q++){const lq=Math.min(s1,Math.max(s0,lt+(N>1?((q+.5)/N-.5)*.42/30:0)));S.update(lq,cam,lt,t);E.render(S.scene,cam,vp,{focus:k.focus,time:t,track:S.track?.(lt),...S.look,i:q,n:N})}
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(E.r.domElement,0,0);ctx.scale(E.w/W,E.h/H);
  for(const o of S.overlay?.(lt)||[]){if(!(o.s??1))continue;if(o.at){const v=o.at.clone().project(cam);o.x=(v.x*.5+.5)*W+(o.dx||0);o.y=(.5-v.y*.5)*H+(o.dy||0)}ctx.save();draw[o.k](ctx,o);ctx.restore()}
  captions(ctx,t);
