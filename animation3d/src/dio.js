@@ -34,12 +34,13 @@ const SH=.055;export function dioCam(keys,shakes=[]){const f=t=>{let a=keys[0],b
  T[1]-=H*L(a[7]??SH,b[7]??SH);
  for(const [s,A] of shakes){const u=t-s;if(u>=0&&u<.4){const f=A*H*.02*Math.exp(-u*9);T[1]+=Math.sin(u*75)*f;T[0]+=Math.sin(u*58+1)*f*.6}}
  return{fov:FOV,t:T,p:[T[0]+Math.sin(y)*Math.cos(p)*D,T[1]+Math.sin(p)*D,T[2]+Math.cos(y)*Math.cos(p)*D],focus:D-L(a[6]||0,b[6]||0)}};f.cuts=keys.filter(k=>k[5]=='c').map(k=>k[0]);return f}
-export const f15=f=>Math.floor(f*15+1e-3)/15; // cut-out animation is held on twos
+let shot0=0;export const setShot=t=>{shot0=t}; // start of the current shot: a held pose may never reach back over a cut
+export const f15=f=>Math.max(shot0,Math.floor(f*15+1e-3)/15); // cut-out animation is held on twos
 export const shaft=(s,x,y,z,w,h,rz,op=.2,c='#ffe2a8')=>{const t=memo('shaft',()=>{const[c,g]=C(64,128);for(let y=0;y<128;y++){const q=g.createLinearGradient(0,0,64,0),a=(1-y/128)**.8;q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.3,`rgba(255,255,255,${a})`);q.addColorStop(.7,`rgba(255,255,255,${a})`);q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,y,64,1)}return tex(c)});const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,color:c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));o.position.set(x,y,z);o.rotation.z=rz;s.add(o);return o};
 // ------- two-storey cut-away shell. floors at Y0 and Y0+3.2
 export function shell(s,{w=4.4,d=3,Y0=.3,fh=3.0,walls,floors,trim='#efe2c6',brickC='#b8603f',roof='#8a4a4e',grass=true}){const g=new THREE.Group(),th=.2,tr=mat(trim,.55),zb=-d/2,H=fh*2+th*2;
  for(let k=0;k<2;k++){const y=Y0+k*(fh+th);const fl=box(w,.1,d,floors[k],.01);fl.position.set(0,y-.05,0);g.add(fl);const wl=new THREE.Mesh(new THREE.PlaneGeometry(w,fh),walls[k]);wl.receiveShadow=true;wl.position.set(0,y+fh/2,zb+.01);g.add(wl);for(const q of [-1,1]){const sw=new THREE.Mesh(new THREE.PlaneGeometry(d,fh),walls[k]);sw.receiveShadow=true;sw.rotation.y=-q*Math.PI/2;sw.position.set(q*w/2-q*.01,y+fh/2,0);g.add(sw);g.add(at(box(.05,.14,d,tr,.01),q*(w/2-.03),y+.07,0))}g.add(at(box(w,.14,.05,tr,.01),0,y+.07,zb+.03),at(box(w,.09,.07,tr,.01),0,y+fh-.05,zb+.04));
-  g.add(at(box(w+.42,th,.1,tr,.02),0,y-th/2,d/2+.02))}
+  g.add(at(box(w+.42,th,.1,tr,.02),0,y-th/2-.012,d/2+.02))}
  const sl=box(w,th-.1,d,mat('#7d5a3c',.8),.01);sl.position.set(0,Y0+fh+.05,0);g.add(sl);const cl=box(w+.42,th,d+.08,tr,.02);cl.position.set(0,Y0+H-th/2,0);g.add(cl);
  for(const q of [-1,1]){const b=box(.22,H,d,brick(1.6,3.6,brickC),.01);b.position.set(q*(w/2+.12),Y0+H/2-th,0);g.add(b);const e=box(.24,H,.05,brick(.24,3.6,brickC),.01);e.position.set(q*(w/2+.12),Y0+H/2-th,d/2+.03);g.add(e)}
  const bk=box(w+.42,H,.1,brick(3,3.6,brickC),.01);bk.position.set(0,Y0+H/2-th,zb-.06);g.add(bk);
@@ -50,5 +51,10 @@ export function shell(s,{w=4.4,d=3,Y0=.3,fh=3.0,walls,floors,trim='#efe2c6',bric
 const sh2=p=>{const q=new THREE.Shape();p.forEach((v,i)=>q[i?'lineTo':'moveTo'](...v));q.closePath();return q};
 // chunky letters T and V, each centred on x, base at y=0, height 1.95
 export const letters=(m,depth=.42)=>[[[-.66,1.95],[.66,1.95],[.66,1.48],[.24,1.48],[.24,0],[-.24,0],[-.24,1.48],[-.66,1.48]],[[-.76,1.95],[-.26,1.95],[0,.78],[.26,1.95],[.76,1.95],[.26,0],[-.26,0]]].map(p=>{const g=new THREE.ExtrudeGeometry(sh2(p),{depth,bevelEnabled:true,bevelThickness:.055,bevelSize:.05,bevelSegments:3});g.translate(0,.05,-depth/2);const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=true;return o});
+// floor continued towards the camera, so a close shot of one storey never shows the storey/lawn below it.
+// UVs follow the room floor (width w, depth d, centred on zc) so the planks run on without a seam.
+export const apron=(s,m,y,{w=4.4,d=3,zc=0,len=9}={})=>{const W=w+.46,z0=zc+d/2-.06,G=new THREE.PlaneGeometry(W,len);G.rotateX(-Math.PI/2);const p=G.attributes.position,uv=G.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+len/2+z0;p.setXYZ(i,x,y+.004,z);uv.setXY(i,(x+w/2)/w,1-(z-zc+d/2)/d)}const o=new THREE.Mesh(G,m);o.receiveShadow=true;o.visible=false;s.add(o);return o};
+// in-frame drop: pops in `h` above rest and falls in `f` s -> [height, squash, scale]
+export const popDrop=(t,T,h,f=.2)=>{const[a,b]=drop(t,T,h,f);return[a,b,Math.max(.001,ss(T-f-.01,T-f+.07,t))]};
 // falling object: returns [height above rest, squash]
 export const drop=(t,T,h=6,f=.22)=>{const u=T-t;if(u>0){const k=clamp(u/f);return[h*k*k,1.06]}const a=-u;return[a<.2?Math.sin(a/.2*Math.PI)*h*.03:0,a<.34?1-.24*Math.exp(-a*11)*Math.cos(a*26):1]};
